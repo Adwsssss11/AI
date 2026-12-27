@@ -1,0 +1,35 @@
+@"
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MiniCoder 3B Voice Studio</title>
+    <style>
+        body { background: #131314; color: #e3e3e3; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 40px 20px; display: flex; justify-content: center; }
+        .container { max-width: 820px; width: 100%; }
+        .badge { display: inline-block; background: #1e3a2f; color: #81c995; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        h1 { font-size: 42px; margin: 16px 0; color: #ffffff; }
+        p.sub { font-size: 18px; color: #9aa0a6; line-height: 1.6; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 32px 0; }
+        .card { background: #1e1f20; padding: 20px; border-radius: 14px; border: 1px solid #2d2f31; }
+        .card h3 { margin-top: 0; color: #8ab4f8; }
+        .code { background: #1e1f20; padding: 16px; border-radius: 10px; font-family: Consolas, monospace; color: #a8c7fa; overflow-x: auto; border: 1px solid #2d2f31; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="badge">● Локальный ИИ • Qwen2.5-3B + LoRA</span>
+        <h1>✦ MiniCoder 3B Voice Studio</h1>
+        <p class="sub">Локальная настольная студия нейросети с дообученным русско-английским адаптером, рентгеном 36 слоёв трансформера в реальном времени и клонированием голоса.</p>
+        <div class="grid">
+            <div class="card"><h3>🧠 Свой интеллект</h3><p>Дообучение LoRA на двуязычном корпусе RU + EN с оптимизацией под 4 ГБ видеопамяти.</p></div>
+            <div class="card"><h3>🎙 Клонирование голоса</h3><p>Синтез речи по образцу аудиофайла (XTTS-v2), популярные онлайн-голоса и команда «скажи».</p></div>
+            <div class="card"><h3>🔬 Рентген нейронов</h3><p>Живая визуализация активаций слоёв и топ-5 вероятных следующих токенов.</p></div>
+        </div>
+        <h3>Быстрый запуск</h3>
+        <div class="code">pip install -r requirements.txt<br>python -m chat_gui</div>
+    </div>
+</body>
+</html>
+"@ | Out-File -Encoding utf8 index.html
