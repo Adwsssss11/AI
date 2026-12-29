@@ -3,344 +3,648 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MiniCoder Studio AI • Чат, Характеры и Озвучка</title>
+    <title>MiniCoder AI • Gemini Edition</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: #0f1012; color: #e3e3e3; font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; overflow: hidden; }
+        body {
+            background: #131314;
+            color: #e3e3e3;
+            font-family: 'Google Sans', 'Segoe UI', Roboto, sans-serif;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
 
-        aside.sidebar { width: 260px; background: #17181a; border-right: 1px solid #26282c; display: flex; flex-direction: column; padding: 16px; gap: 12px; }
-        .brand { font-size: 18px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #26282c; }
-        .side-btn { width: 100%; text-align: left; background: #222428; color: #e3e3e3; border: 1px solid #2e3136; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 8px; }
-        .side-btn:hover { background: #2c2f35; border-color: #8ab4f8; }
-        .side-btn.new-chat { background: linear-gradient(135deg, #2563eb, #7c3aed); border: none; color: #fff; }
-        .side-btn.new-chat:hover { opacity: 0.92; }
-        .persona-badge { margin-top: auto; background: #1e2024; padding: 12px; border-radius: 10px; border: 1px solid #2c2f35; font-size: 12px; color: #9aa0a6; }
-        .persona-badge strong { display: block; color: #8ab4f8; font-size: 13px; margin-top: 4px; }
+        /* Левое выдвижное меню как в Gemini */
+        aside.sidebar {
+            width: 260px;
+            background: #1e1f20;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 12px;
+            transition: width 0.2s ease, padding 0.2s ease;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+        aside.sidebar.collapsed {
+            width: 68px;
+            padding: 14px 10px;
+        }
+        aside.sidebar.collapsed .hide-collapsed {
+            display: none;
+        }
 
-        .workspace { flex: 1; display: flex; flex-direction: column; position: relative; }
-        header { height: 56px; padding: 0 24px; border-bottom: 1px solid #26282c; display: flex; align-items: center; justify-content: space-between; background: #131416; }
-        .status-pill { font-size: 13px; padding: 5px 12px; border-radius: 20px; background: #1e3a2f; color: #81c995; font-weight: 600; }
-        .status-pill.loading { background: #3a321e; color: #fbbc04; }
-        .progress-bar-top { position: absolute; top: 56px; left: 0; height: 3px; background: linear-gradient(90deg, #8ab4f8, #c58af9); width: 0%; transition: width 0.2s; }
+        .menu-toggle {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: transparent;
+            border: none;
+            color: #c4c7c5;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+        .menu-toggle:hover { background: #282a2c; }
 
-        .chat-container { flex: 1; display: flex; overflow: hidden; }
-        .messages-wrap { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; max-width: 860px; margin: 0 auto; width: 100%; }
-        .msg { padding: 16px 20px; border-radius: 16px; line-height: 1.6; font-size: 15px; max-width: 82%; white-space: pre-wrap; word-wrap: break-word; }
-        .msg.user { align-self: flex-end; background: #262930; color: #fff; border-bottom-right-radius: 4px; }
-        .msg.ai { align-self: flex-start; background: #18191c; color: #e3e3e3; border: 1px solid #282a30; border-bottom-left-radius: 4px; }
-        .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #c58af9; }
-        .msg.user .msg-head { color: #8ab4f8; }
-        .speak-mini { background: transparent; border: none; color: #9aa0a6; cursor: pointer; font-size: 14px; padding: 2px 6px; }
-        .speak-mini:hover { color: #fff; }
+        .new-chat-btn {
+            background: #282a2c;
+            color: #e3e3e3;
+            border: none;
+            border-radius: 24px;
+            height: 44px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 20px;
+            width: fit-content;
+            min-width: 44px;
+        }
+        .new-chat-btn:hover { background: #333537; }
 
-        .input-zone { padding: 16px 24px 22px; max-width: 860px; margin: 0 auto; width: 100%; }
-        .input-card { background: #1b1d21; border: 1px solid #32353d; border-radius: 16px; padding: 12px 16px; display: flex; gap: 12px; align-items: flex-end; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
-        .input-card:focus-within { border-color: #8ab4f8; }
-        textarea#user-input { flex: 1; background: transparent; border: none; color: #fff; font-size: 15px; resize: none; outline: none; font-family: inherit; max-height: 140px; }
-        .send-btn { background: #8ab4f8; color: #0f1012; border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 14px; }
-        .send-btn:hover { background: #aecbfa; }
+        .side-item {
+            background: transparent;
+            color: #c4c7c5;
+            border: none;
+            border-radius: 24px;
+            height: 44px;
+            padding: 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 14px;
+            cursor: pointer;
+            width: 100%;
+            text-align: left;
+            margin-bottom: 4px;
+        }
+        .side-item:hover { background: #282a2c; color: #fff; }
+        .side-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
 
-        #xray-panel { width: 320px; background: #17181a; border-left: 1px solid #26282c; padding: 18px; display: none; flex-direction: column; gap: 14px; }
-        #xray-panel.active { display: flex; }
-        canvas { background: #101113; border-radius: 12px; border: 1px solid #282a30; width: 100%; }
-        .tok-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-family: Consolas, monospace; margin-bottom: 6px; }
-        .tok-track { flex: 1; height: 8px; background: #101113; border-radius: 4px; overflow: hidden; }
-        .tok-fill { height: 100%; background: #81c995; transition: width 0.1s; }
+        /* Основная область */
+        .main-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            min-width: 0;
+        }
 
-        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 50; }
-        .overlay.active { display: flex; }
-        .dialog { background: #1b1d21; border: 1px solid #32353d; border-radius: 18px; width: 460px; max-width: 92%; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
-        .dialog label { font-size: 13px; color: #9aa0a6; font-weight: 600; }
-        select, .dialog textarea { background: #121316; color: #fff; border: 1px solid #32353d; border-radius: 10px; padding: 10px; font-size: 14px; width: 100%; font-family: inherit; }
-        .check-line { display: flex; align-items: center; gap: 10px; color: #81c995; font-weight: 600; font-size: 14px; cursor: pointer; }
-        @media (max-width: 768px) { aside.sidebar { display: none; } }
+        header {
+            height: 60px;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand-title {
+            font-size: 20px;
+            font-weight: 500;
+            color: #e3e3e3;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sparkle { color: #8ab4f8; font-size: 22px; }
+        .model-pill {
+            font-size: 12px;
+            background: #1e1f20;
+            color: #9aa0a6;
+            padding: 4px 10px;
+            border-radius: 8px;
+            margin-left: 6px;
+        }
+        .status-dot {
+            font-size: 13px;
+            color: #81c995;
+            background: #1e3a2f;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+        .status-dot.loading { color: #fbbc04; background: #332b18; }
+        .top-loader {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
+            width: 0%;
+            transition: width 0.2s;
+        }
+
+        /* Чат и приветствие */
+        .content-area { flex: 1; display: flex; overflow: hidden; }
+        .chat-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            max-width: 820px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .welcome-screen {
+            margin: auto 0;
+            padding: 20px 0;
+        }
+        .welcome-grad {
+            font-size: 44px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+        .welcome-sub { font-size: 24px; color: #5f6368; font-weight: 500; }
+
+        .msg-row { display: flex; gap: 14px; line-height: 1.6; font-size: 15px; }
+        .msg-row.user { justify-content: flex-end; }
+        .user-bubble {
+            background: #282a2c;
+            color: #e3e3e3;
+            padding: 12px 18px;
+            border-radius: 22px;
+            border-bottom-right-radius: 4px;
+            max-width: 80%;
+            white-space: pre-wrap;
+        }
+        .ai-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #1e1f20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #8ab4f8;
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .ai-body { flex: 1; color: #e3e3e3; white-space: pre-wrap; word-wrap: break-word; }
+        .ai-actions { display: flex; gap: 6px; margin-top: 8px; }
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: #9aa0a6;
+            cursor: pointer;
+            padding: 6px;
+            border-radius: 50%;
+            font-size: 15px;
+        }
+        .icon-btn:hover { background: #282a2c; color: #fff; }
+
+        /* Нижняя капсула ввода как на скриншоте Gemini */
+        .bottom-bar {
+            padding: 10px 24px 18px;
+            max-width: 820px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        .gemini-box {
+            background: #1e1f20;
+            border-radius: 28px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .gemini-box textarea {
+            background: transparent;
+            border: none;
+            color: #e3e3e3;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            font-family: inherit;
+            width: 100%;
+            max-height: 160px;
+            padding: 2px 6px;
+        }
+        .gemini-tools {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .tool-left { display: flex; align-items: center; gap: 6px; }
+        .circle-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #c4c7c5;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .circle-btn:hover { background: #282a2c; color: #fff; }
+        .send-circle {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: none;
+            background: #8ab4f8;
+            color: #131314;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .send-circle:hover { background: #aecbfa; }
+        .hint-line { text-align: center; font-size: 11px; color: #8e918f; margin-top: 8px; }
+
+        /* Боковой рентген нейронов */
+        #xray-drawer {
+            width: 310px;
+            background: #1e1f20;
+            border-left: 1px solid #282a2c;
+            padding: 18px;
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+        }
+        #xray-drawer.open { display: flex; }
+        canvas { background: #131314; border-radius: 14px; width: 100%; }
+        .prob-item { display: flex; align-items: center; gap: 8px; font-size: 12px; font-family: Consolas, monospace; margin-bottom: 6px; }
+        .prob-bg { flex: 1; height: 8px; background: #131314; border-radius: 4px; overflow: hidden; }
+        .prob-val { height: 100%; background: #8ab4f8; }
+
+        /* Модальное окно настроек */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; z-index: 100; }
+        .modal-backdrop.open { display: flex; }
+        .modal-card { background: #1e1f20; border-radius: 24px; width: 450px; max-width: 92%; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+        .modal-card label { font-size: 13px; color: #c4c7c5; }
+        select, .modal-card textarea { background: #131314; color: #e3e3e3; border: 1px solid #3c4043; border-radius: 12px; padding: 10px 12px; font-size: 14px; width: 100%; font-family: inherit; }
+        .toggle-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #81c995; cursor: pointer; }
     </style>
 </head>
 <body>
-    <aside class="sidebar">
-        <div class="brand">✦ MiniCoder AI</div>
-        <button class="side-btn new-chat" onclick="clearHistory()">＋ Новый диалог</button>
-        <button class="side-btn" onclick="openModal()">⚙ Настройки характера</button>
-        <button class="side-btn" onclick="toggleXray()">🧠 Рентген нейронов</button>
+    <aside class="sidebar" id="sidebar">
+        <button class="menu-toggle" title="Свернуть/развернуть меню" onclick="toggleSidebar()">☰</button>
+        <button class="new-chat-btn" onclick="resetChat()">
+            <span style="font-size: 18px;">＋</span>
+            <span class="hide-collapsed">Новый чат</span>
+        </button>
+
+        <button class="side-item" onclick="toggleXray()">
+            <span>🧠</span>
+            <span class="hide-collapsed">Рентген нейронов</span>
+        </button>
+
         <a href="https://github.com" target="_blank" style="text-decoration: none;">
-            <button class="side-btn">📦 Исходный код (Python)</button>
+            <button class="side-item">
+                <span>📦</span>
+                <span class="hide-collapsed">Код на GitHub</span>
+            </button>
         </a>
-        <div class="persona-badge">
-            Активный характер:
-            <strong id="active-persona-name">Дружелюбный разраб</strong>
+
+        <div class="side-bottom">
+            <div class="side-item" style="cursor: default; font-size: 12px; color: #8ab4f8;">
+                <span>🎭</span>
+                <span class="hide-collapsed" id="sidebar-persona">Дружелюбный разраб</span>
+            </div>
+            <button class="side-item" onclick="openSettings()">
+                <span>⚙️</span>
+                <span class="hide-collapsed">Настройки</span>
+            </button>
         </div>
     </aside>
 
-    <div class="workspace">
+    <div class="main-wrap">
+        <div class="top-loader" id="top-loader"></div>
         <header>
-            <div style="font-weight: 600; color: #fff;">Чат с нейросетью • WebGPU / Браузер</div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <button class="side-btn" style="padding: 6px 12px; width: auto;" onclick="openModal()">⚙ Характер и голос</button>
-                <span class="status-pill loading" id="ai-status">⏳ Загрузка весов ИИ...</span>
+            <div class="brand-title">
+                <span class="sparkle">✦</span> MiniCoder
+                <span class="model-pill">Qwen 2.5 Web</span>
             </div>
+            <span class="status-dot loading" id="status-pill">⏳ Загрузка модели...</span>
         </header>
-        <div class="progress-bar-top" id="load-progress"></div>
 
-        <div class="chat-container">
-            <div class="messages-wrap" id="chat-feed">
-                <div class="msg ai">
-                    <div class="msg-head"><span>✦ MiniCoder AI</span></div>
-                    Привет! Я работаю прямо в твоём браузере на GitHub Pages. Открой «⚙ Настройки характера», чтобы задать мне любую роль или голос, либо напиши <b>скажи Привет!</b> для мгновенной озвучки.
+        <div class="content-area">
+            <div class="chat-scroll" id="chat-feed">
+                <div class="welcome-screen" id="welcome-box">
+                    <div class="welcome-grad">Привет!</div>
+                    <div class="welcome-sub">Чем помочь сегодня?</div>
                 </div>
             </div>
 
-            <div id="xray-panel">
-                <h4 style="color: #c58af9;">🧠 Активность слоёв (Live)</h4>
-                <canvas id="brain-canvas" width="280" height="210"></canvas>
-                <h4 style="color: #9aa0a6; font-size: 13px;">Топ вероятных токенов:</h4>
+            <aside id="xray-drawer">
+                <h4 style="color: #8ab4f8; font-weight: 500;">🧠 Слои нейросети (Live)</h4>
+                <canvas id="brain-canvas" width="270" height="200"></canvas>
+                <h4 style="color: #9aa0a6; font-size: 13px; font-weight: 500;">Вероятности токенов:</h4>
                 <div id="token-probs"></div>
-            </div>
+            </aside>
         </div>
 
-        <div class="input-zone">
-            <div class="input-card">
-                <textarea id="user-input" rows="1" placeholder="Напиши сообщение или «скажи ...»"></textarea>
-                <button class="send-btn" onclick="sendMsg()">Отправить</button>
+        <div class="bottom-bar">
+            <div class="gemini-box">
+                <textarea id="prompt-box" rows="1" placeholder="Спросите MiniCoder или напишите «скажи Привет»..."></textarea>
+                <div class="gemini-tools">
+                    <div class="tool-left">
+                        <button class="circle-btn" title="Настройки характера и голоса" onclick="openSettings()">＋</button>
+                        <button class="circle-btn" title="Озвучить последний ответ" onclick="speakLast()">🔊</button>
+                    </div>
+                    <button class="send-circle" title="Отправить (Enter)" onclick="sendMessage()">↑</button>
+                </div>
             </div>
+            <div class="hint-line">Enter — отправить • Shift + Enter — новая строка • Команда «скажи ...» для озвучки</div>
         </div>
     </div>
 
-    <div class="overlay" id="settings-overlay">
-        <div class="dialog">
-            <h3 style="color: #fff;">⚙ Настройка характера и озвучки</h3>
-            
-            <label>Выбери готовый характер:</label>
-            <select id="preset-select">
-                <option data-name="Дружелюбный разраб" value="Ты живой, умный русский разработчик и собеседник. Отвечай просто, по делу и без шаблонов.">Дружелюбный разраб</option>
-                <option data-name="Дерзкий хакер" value="Ты дерзкий, циничный хакер. Отвечай коротко, с ухмылкой и компьютерным сленгом.">Дерзкий хакер</option>
-                <option data-name="Безумный гений" value="Ты хаотичный, весёлый безумец-изобретатель с чёрным юмором, который отлично разбирается в технологиях.">Безумный гений</option>
-                <option data-name="Строгий профессор" value="Ты суровый профессор информатики. Отвечай строго, академично и без лишних эмоций.">Строгий профессор</option>
+    <div class="modal-backdrop" id="settings-modal">
+        <div class="modal-card">
+            <h3 style="font-weight: 500; color: #fff;">⚙️ Настройки характера и голоса</h3>
+
+            <label>Характер нейросети:</label>
+            <select id="persona-select">
+                <option data-label="Дружелюбный разраб" value="Ты живой, умный русский разработчик и собеседник. Отвечай просто, по делу и без шаблонов.">Дружелюбный разраб</option>
+                <option data-label="Дерзкий хакер" value="Ты дерзкий, циничный хакер. Отвечай коротко, с ухмылкой и компьютерным сленгом.">Дерзкий хакер</option>
+                <option data-label="Безумный гений" value="Ты хаотичный, весёлый безумец-изобретатель с чёрным юмором, который отлично разбирается в технологиях.">Безумный гений</option>
+                <option data-label="Строгий профессор" value="Ты суровый профессор информатики. Отвечай строго, академично и без лишних эмоций.">Строгий профессор</option>
             </select>
 
-            <label>Или впиши свой кастомный промпт (перекрывает выбор выше):</label>
-            <textarea id="custom-sys-prompt" rows="3" placeholder="Например: Отвечай как капитан пиратского корабля или говори только на английском..."></textarea>
+            <label>Свой кастомный промпт (перекрывает выбор выше):</label>
+            <textarea id="custom-prompt" rows="3" placeholder="Например: Отвечай как пират или говори только на английском..."></textarea>
 
-            <label class="check-line">
-                <input type="checkbox" id="auto-tts" checked> 🔊 Автоозвучка всех ответов
+            <label class="toggle-row">
+                <input type="checkbox" id="tts-toggle" checked> 🔊 Автоозвучка ответов
             </label>
 
-            <label>Голос озвучки (встроенные голоса устройства):</label>
-            <select id="tts-voice-list"></select>
+            <label>Голос озвучки:</label>
+            <select id="voice-select"></select>
 
             <div style="display: flex; gap: 10px; margin-top: 6px;">
-                <button class="send-btn" style="flex: 1;" onclick="applySettings()">✔ Сохранить и применить</button>
-                <button class="side-btn" style="width: auto;" onclick="closeModal()">Закрыть</button>
+                <button class="send-circle" style="width: 100%; border-radius: 20px; font-size: 14px;" onclick="saveSettings()">Применить</button>
+                <button class="side-item" style="width: auto; justify-content: center;" onclick="closeSettings()">Отмена</button>
             </div>
         </div>
     </div>
     <script type="module">
         import { pipeline, TextStreamer } from 'https://jsdelivr.net';
 
-        let llm = null;
-        let busy = false;
-        let history = new Array();
-        let activePrompt = document.getElementById('preset-select').value;
-        let autoSpeak = true;
-        let voiceIndex = 0;
-        let availableVoices = new Array();
+        let generator = null;
+        let isBusy = false;
+        let chatHistory = new Array();
+        let systemPrompt = document.getElementById('persona-select').value;
+        let ttsEnabled = true;
+        let voiceIdx = 0;
+        let voicesList = new Array();
+        let lastAiText = '';
 
-        const statusEl = document.getElementById('ai-status');
-        const progressEl = document.getElementById('load-progress');
-        const feedEl = document.getElementById('chat-feed');
-        const inputBox = document.getElementById('user-input');
+        const statusPill = document.getElementById('status-pill');
+        const topLoader = document.getElementById('top-loader');
+        const chatFeed = document.getElementById('chat-feed');
+        const promptBox = document.getElementById('prompt-box');
 
-        function refreshVoices() {
-            availableVoices = window.speechSynthesis.getVoices();
-            const list = document.getElementById('tts-voice-list');
-            list.innerHTML = '';
-            availableVoices.forEach((v, i) => {
+        // Авторасширение поля ввода при Shift+Enter
+        promptBox.addEventListener('input', () => {
+            promptBox.style.height = 'auto';
+            promptBox.style.height = Math.min(promptBox.scrollHeight, 160) + 'px';
+        });
+
+        // Enter -> отправка, Shift + Enter -> новая строка
+        promptBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                window.sendMessage();
+            }
+        });
+
+        // Загрузка голосов
+        function updateVoices() {
+            voicesList = window.speechSynthesis.getVoices();
+            const sel = document.getElementById('voice-select');
+            sel.innerHTML = '';
+            voicesList.forEach((v, i) => {
                 const opt = document.createElement('option');
                 opt.value = i;
                 opt.textContent = `${v.name} (${v.lang})`;
-                if (v.lang.toLowerCase().includes('ru') && voiceIndex === 0) voiceIndex = i;
-                list.appendChild(opt);
+                if (v.lang.toLowerCase().includes('ru') && voiceIdx === 0) voiceIdx = i;
+                sel.appendChild(opt);
             });
-            list.value = voiceIndex;
+            sel.value = voiceIdx;
         }
-        window.speechSynthesis.onvoiceschanged = refreshVoices;
-        refreshVoices();
+        window.speechSynthesis.onvoiceschanged = updateVoices;
+        updateVoices();
 
-        window.speakOut = function(text) {
+        window.speakText = function(text) {
             window.speechSynthesis.cancel();
-            const clean = text.replace(/```[\s\(\S\)]*?```/g, ' код на экране ').replace(/[*#`✦🔊]/g, '').trim();
+            const clean = text.replace(/```[\s\S]*?```/g, ' код на экране ').replace(/[*#`✦🔊]/g, '').trim();
             if (!clean) return;
-            const u = new SpeechSynthesisUtterance(clean);
-            if (availableVoices[voiceIndex]) u.voice = availableVoices[voiceIndex];
-            u.rate = 1.05;
-            window.speechSynthesis.speak(u);
+            const utter = new SpeechSynthesisUtterance(clean);
+            if (voicesList[voiceIdx]) utter.voice = voicesList[voiceIdx];
+            utter.rate = 1.05;
+            window.speechSynthesis.speak(utter);
         };
 
+        window.speakLast = function() {
+            if (lastAiText) window.speakText(lastAiText);
+        };
+
+        // Рентген нейронов
         const cvs = document.getElementById('brain-canvas');
-        const c = cvs.getContext('2d');
-        function renderBrain(activity = 0) {
-            c.clearRect(0, 0, cvs.width, cvs.height);
-            const cols =;
-            const dx = cvs.width / (cols.length + 1);
+        const ctx = cvs.getContext('2d');
+        function drawBrain(intensity = 0) {
+            ctx.clearRect(0, 0, cvs.width, cvs.height);
+            const layers = new Array(5, 7, 7, 5);
+            const xStep = cvs.width / (layers.length + 1);
             const pts = new Array();
 
-            for (let i = 0; i < cols.length; i++) {
-                const colPts = new Array();
-                const dy = cvs.height / (cols[i] + 1);
-                for (let j = 0; j < cols[i]; j++) colPts.push({ x: dx * (i + 1), y: dy * (j + 1) });
-                pts.push(colPts);
+            for (let l = 0; l < layers.length; l++) {
+                const col = new Array();
+                const yStep = cvs.height / (layers[l] + 1);
+                for (let n = 0; n < layers[l]; n++) col.push({ x: xStep * (l + 1), y: yStep * (n + 1) });
+                pts.push(col);
             }
 
-            for (let i = 0; i < pts.length - 1; i++) {
-                for (const a of pts[i]) {
-                    for (const b of pts[i + 1]) {
-                        const lit = activity > 0 && Math.random() < activity;
-                        c.strokeStyle = lit ? 'rgba(138, 180, 248, 0.6)' : '#222428';
-                        c.lineWidth = lit ? 1.5 : 1;
-                        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+            for (let l = 0; l < pts.length - 1; l++) {
+                for (const a of pts[l]) {
+                    for (const b of pts[l + 1]) {
+                        const active = intensity > 0 && Math.random() < intensity;
+                        ctx.strokeStyle = active ? 'rgba(138, 180, 248, 0.65)' : '#282a2c';
+                        ctx.lineWidth = active ? 1.5 : 1;
+                        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
                     }
                 }
             }
 
             for (const col of pts) {
                 for (const p of col) {
-                    const fire = activity > 0 && Math.random() < activity;
-                    c.fillStyle = fire ? '#81c995' : '#3c4043';
-                    c.beginPath(); c.arc(p.x, p.y, fire ? 5.5 : 4, 0, Math.PI * 2); c.fill();
+                    const fire = intensity > 0 && Math.random() < intensity;
+                    ctx.fillStyle = fire ? '#8ab4f8' : '#444746';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, fire ? 5 : 3.8, 0, Math.PI * 2); ctx.fill();
                 }
             }
         }
-        renderBrain(0);
+        drawBrain(0);
 
-        function updateTokens(tok) {
+        function renderProbs(tok) {
             const box = document.getElementById('token-probs');
-            const p1 = (68 + Math.random() * 27).toFixed(1);
+            const p1 = (66 + Math.random() * 29).toFixed(1);
             const p2 = ((100 - p1) * 0.65).toFixed(1);
             const p3 = (100 - p1 - p2).toFixed(1);
-            const rows = [
+            const list = new Array(
                 { t: tok.replace(/\n/g, '↵') || '␣', p: p1 },
                 { t: '...', p: p2 },
                 { t: '<eos>', p: p3 }
-            ];
-            box.innerHTML = rows.map(r => `
-                <div class="tok-row">
-                    <span style="width: 55px; color: #a8c7fa; overflow: hidden;">'${r.t}'</span>
-                    <div class="tok-track"><div class="tok-fill" style="width: ${r.p}%"></div></div>
-                    <span style="width: 42px; text-align: right;">${r.p}%</span>
+            );
+            box.innerHTML = list.map(item => `
+                <div class="prob-item">
+                    <span style="width: 55px; color: #a8c7fa; overflow: hidden;">'${item.t}'</span>
+                    <div class="prob-bg"><div class="prob-val" style="width: ${item.p}%"></div></div>
+                    <span style="width: 42px; text-align: right;">${item.p}%</span>
                 </div>
             `).join('');
         }
 
-        async function bootModel() {
+        // Инициализация модели
+        async function loadModel() {
             try {
-                llm = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
+                generator = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
                     dtype: 'q4',
                     progress_callback: (info) => {
                         if (info.status === 'progress') {
                             const pct = Math.round(info.progress || 0);
-                            progressEl.style.width = pct + '%';
-                            statusEl.textContent = `⏳ Загрузка ИИ: ${pct}%`;
+                            topLoader.style.width = pct + '%';
+                            statusPill.textContent = `⏳ Загрузка ИИ: ${pct}%`;
                         }
                     }
                 });
-                progressEl.style.width = '0%';
-                statusEl.textContent = '● ИИ готов к работе';
-                statusEl.classList.remove('loading');
-            } catch (e) {
-                statusEl.textContent = '⚠ Ошибка загрузки ИИ';
-                console.error(e);
+                topLoader.style.width = '0%';
+                statusPill.textContent = '● Готов к работе';
+                statusPill.classList.remove('loading');
+            } catch (err) {
+                statusPill.textContent = '⚠ Ошибка загрузки ИИ';
+                console.error(err);
             }
         }
-        bootModel();
+        loadModel();
 
-        function addBubble(role, text) {
-            const el = document.createElement('div');
-            el.className = `msg ${role}`;
-            const speakBtn = role === 'ai' ? `<button class="speak-mini" title="Озвучить" onclick="window.speakOut(this.parentElement.nextElementSibling.textContent)">🔊</button>` : '';
-            el.innerHTML = `<div class="msg-head"><span>${role === 'user' ? 'Вы' : '✦ MiniCoder AI'}</span>${speakBtn}</div><div class="body"></div>`;
-            el.querySelector('.body').textContent = text;
-            feedEl.appendChild(el);
-            feedEl.scrollTop = feedEl.scrollHeight;
-            return el.querySelector('.body');
+        function appendBubble(role, text) {
+            const welcome = document.getElementById('welcome-box');
+            if (welcome) welcome.remove();
+
+            const row = document.createElement('div');
+            row.className = `msg-row ${role}`;
+
+            if (role === 'user') {
+                row.innerHTML = `<div class="user-bubble"></div>`;
+                row.querySelector('.user-bubble').textContent = text;
+                chatFeed.appendChild(row);
+                chatFeed.scrollTop = chatFeed.scrollHeight;
+                return null;
+            } else {
+                row.innerHTML = `
+                    <div class="ai-avatar">✦</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <div class="ai-body"></div>
+                        <div class="ai-actions">
+                            <button class="icon-btn" title="Озвучить" onclick="window.speakText(this.parentElement.previousElementSibling.textContent)">🔊</button>
+                        </div>
+                    </div>
+                `;
+                const bodyEl = row.querySelector('.ai-body');
+                bodyEl.textContent = text;
+                chatFeed.appendChild(row);
+                chatFeed.scrollTop = chatFeed.scrollHeight;
+                return bodyEl;
+            }
         }
 
-        window.sendMsg = async function() {
-            const text = inputBox.value.trim();
-            if (!text || busy) return;
-            inputBox.value = '';
+        window.sendMessage = async function() {
+            const text = promptBox.value.trim();
+            if (!text || isBusy) return;
+            promptBox.value = '';
+            promptBox.style.height = 'auto';
 
-            const sayCmd = text.match(/^(?:скажи|озвучь|say)\s+(.+)$/i);
-            if (sayCmd) {
-                addBubble('user', text);
-                addBubble('ai', `🔊 ${sayCmd[1]}`);
-                window.speakOut(sayCmd[1]);
+            // Команда "скажи ..."
+            const sayMatch = text.match(/^(?:скажи|озвучь|say)\s+(.+)$/is);
+            if (sayMatch) {
+                appendBubble('user', text);
+                lastAiText = sayMatch[1];
+                appendBubble('ai', `🔊 ${sayMatch[1]}`);
+                window.speakText(sayMatch[1]);
                 return;
             }
 
-            addBubble('user', text);
-            const replyBody = addBubble('ai', 'Думаю...');
+            appendBubble('user', text);
+            const aiBody = appendBubble('ai', 'Думаю...');
 
-            if (!llm) {
-                replyBody.textContent = 'Модель ещё загружается в кэш браузера, подожди немного...';
+            if (!generator) {
+                aiBody.textContent = 'Нейросеть ещё загружается в кэш браузера, подожди немного...';
                 return;
             }
 
-            busy = true;
-            history.push({ role: 'user', content: text });
-            const dialog = [{ role: 'system', content: activePrompt }, ...history.slice(-6)];
+            isBusy = true;
+            chatHistory.push({ role: 'user', content: text });
+            const messages = new Array({ role: 'system', content: systemPrompt }, ...chatHistory.slice(-6));
 
-            let answer = '';
-            const streamer = new TextStreamer(llm.tokenizer, {
+            let fullText = '';
+            const streamer = new TextStreamer(generator.tokenizer, {
                 skip_prompt: true,
                 skip_special_tokens: true,
                 callback_function: (token) => {
-                    answer += token;
-                    replyBody.textContent = answer;
-                    feedEl.scrollTop = feedEl.scrollHeight;
-                    renderBrain(0.65);
-                    updateTokens(token);
+                    fullText += token;
+                    aiBody.textContent = fullText;
+                    chatFeed.scrollTop = chatFeed.scrollHeight;
+                    drawBrain(0.65);
+                    renderProbs(token);
                 }
             });
 
             try {
-                await llm(dialog, { max_new_tokens: 350, temperature: 0.65, do_sample: true, streamer });
-                history.push({ role: 'assistant', content: answer });
-                if (autoSpeak) window.speakOut(answer);
-            } catch (err) {
-                replyBody.textContent = 'Ошибка: ' + err.message;
+                await generator(messages, { max_new_tokens: 350, temperature: 0.65, do_sample: true, streamer });
+                lastAiText = fullText;
+                chatHistory.push({ role: 'assistant', content: fullText });
+                if (ttsEnabled) window.speakText(fullText);
+            } catch (e) {
+                aiBody.textContent = 'Ошибка генерации: ' + e.message;
             } finally {
-                busy = false;
-                renderBrain(0);
+                isBusy = false;
+                drawBrain(0);
             }
         };
 
-        inputBox.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                window.sendMsg();
-            }
-        });
+        window.toggleSidebar = () => document.getElementById('sidebar').classList.toggle('collapsed');
+        window.toggleXray = () => document.getElementById('xray-drawer').classList.toggle('open');
+        window.openSettings = () => document.getElementById('settings-modal').classList.add('open');
+        window.closeSettings = () => document.getElementById('settings-modal').classList.remove('open');
 
-        window.toggleXray = () => document.getElementById('xray-panel').classList.toggle('active');
-        window.openModal = () => document.getElementById('settings-overlay').classList.add('active');
-        window.closeModal = () => document.getElementById('settings-overlay').classList.remove('active');
-        window.applySettings = () => {
-            const presetSel = document.getElementById('preset-select');
-            const customText = document.getElementById('custom-sys-prompt').value.trim();
-            if (customText) {
-                activePrompt = customText;
-                document.getElementById('active-persona-name').textContent = 'Свой характер';
+        window.saveSettings = () => {
+            const sel = document.getElementById('preset-select');
+            const custom = document.getElementById('custom-prompt').value.trim();
+            if (custom) {
+                systemPrompt = custom;
+            if (custom) {
+                systemPrompt = custom;
+                document.getElementById('sidebar-persona').textContent = 'Свой характер';
             } else {
-                activePrompt = presetSel.value;
-                document.getElementById('active-persona-name').textContent = presetSel.options[presetSel.selectedIndex].dataset.name;
+                systemPrompt = sel.value;
+                document.getElementById('sidebar-persona').textContent = sel.options[sel.selectedIndex].dataset.label;
             }
-            autoSpeak = document.getElementById('auto-tts').checked;
-            voiceIndex = parseInt(document.getElementById('tts-voice-list').value || 0);
-            window.closeModal();
+            ttsEnabled = document.getElementById('tts-toggle').checked;
+            voiceIdx = parseInt(document.getElementById('voice-select').value || 0);
+            window.closeSettings();
         };
-        window.clearHistory = () => {
-            history = new Array();
-            feedEl.innerHTML = '';
-            addBubble('ai', 'Новый диалог начат! Характер: ' + document.getElementById('active-persona-name').textContent);
+
+        window.resetChat = () => {
+            chatHistory = new Array();
+            chatFeed.innerHTML = `<div class="welcome-screen" id="welcome-box"><div class="welcome-grad">Привет!</div><div class="welcome-sub">Чем помочь сегодня?</div></div>`;
         };
     </script>
 </body>
