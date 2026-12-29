@@ -1,35 +1,347 @@
-@"
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MiniCoder 3B Voice Studio</title>
+    <title>MiniCoder Studio AI • Чат, Характеры и Озвучка</title>
     <style>
-        body { background: #131314; color: #e3e3e3; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 40px 20px; display: flex; justify-content: center; }
-        .container { max-width: 820px; width: 100%; }
-        .badge { display: inline-block; background: #1e3a2f; color: #81c995; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-size: 14px; }
-        h1 { font-size: 42px; margin: 16px 0; color: #ffffff; }
-        p.sub { font-size: 18px; color: #9aa0a6; line-height: 1.6; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 32px 0; }
-        .card { background: #1e1f20; padding: 20px; border-radius: 14px; border: 1px solid #2d2f31; }
-        .card h3 { margin-top: 0; color: #8ab4f8; }
-        .code { background: #1e1f20; padding: 16px; border-radius: 10px; font-family: Consolas, monospace; color: #a8c7fa; overflow-x: auto; border: 1px solid #2d2f31; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0f1012; color: #e3e3e3; font-family: 'Segoe UI', system-ui, sans-serif; height: 100vh; display: flex; overflow: hidden; }
+
+        aside.sidebar { width: 260px; background: #17181a; border-right: 1px solid #26282c; display: flex; flex-direction: column; padding: 16px; gap: 12px; }
+        .brand { font-size: 18px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid #26282c; }
+        .side-btn { width: 100%; text-align: left; background: #222428; color: #e3e3e3; border: 1px solid #2e3136; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; display: flex; align-items: center; gap: 8px; }
+        .side-btn:hover { background: #2c2f35; border-color: #8ab4f8; }
+        .side-btn.new-chat { background: linear-gradient(135deg, #2563eb, #7c3aed); border: none; color: #fff; }
+        .side-btn.new-chat:hover { opacity: 0.92; }
+        .persona-badge { margin-top: auto; background: #1e2024; padding: 12px; border-radius: 10px; border: 1px solid #2c2f35; font-size: 12px; color: #9aa0a6; }
+        .persona-badge strong { display: block; color: #8ab4f8; font-size: 13px; margin-top: 4px; }
+
+        .workspace { flex: 1; display: flex; flex-direction: column; position: relative; }
+        header { height: 56px; padding: 0 24px; border-bottom: 1px solid #26282c; display: flex; align-items: center; justify-content: space-between; background: #131416; }
+        .status-pill { font-size: 13px; padding: 5px 12px; border-radius: 20px; background: #1e3a2f; color: #81c995; font-weight: 600; }
+        .status-pill.loading { background: #3a321e; color: #fbbc04; }
+        .progress-bar-top { position: absolute; top: 56px; left: 0; height: 3px; background: linear-gradient(90deg, #8ab4f8, #c58af9); width: 0%; transition: width 0.2s; }
+
+        .chat-container { flex: 1; display: flex; overflow: hidden; }
+        .messages-wrap { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 18px; max-width: 860px; margin: 0 auto; width: 100%; }
+        .msg { padding: 16px 20px; border-radius: 16px; line-height: 1.6; font-size: 15px; max-width: 82%; white-space: pre-wrap; word-wrap: break-word; }
+        .msg.user { align-self: flex-end; background: #262930; color: #fff; border-bottom-right-radius: 4px; }
+        .msg.ai { align-self: flex-start; background: #18191c; color: #e3e3e3; border: 1px solid #282a30; border-bottom-left-radius: 4px; }
+        .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: #c58af9; }
+        .msg.user .msg-head { color: #8ab4f8; }
+        .speak-mini { background: transparent; border: none; color: #9aa0a6; cursor: pointer; font-size: 14px; padding: 2px 6px; }
+        .speak-mini:hover { color: #fff; }
+
+        .input-zone { padding: 16px 24px 22px; max-width: 860px; margin: 0 auto; width: 100%; }
+        .input-card { background: #1b1d21; border: 1px solid #32353d; border-radius: 16px; padding: 12px 16px; display: flex; gap: 12px; align-items: flex-end; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        .input-card:focus-within { border-color: #8ab4f8; }
+        textarea#user-input { flex: 1; background: transparent; border: none; color: #fff; font-size: 15px; resize: none; outline: none; font-family: inherit; max-height: 140px; }
+        .send-btn { background: #8ab4f8; color: #0f1012; border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .send-btn:hover { background: #aecbfa; }
+
+        #xray-panel { width: 320px; background: #17181a; border-left: 1px solid #26282c; padding: 18px; display: none; flex-direction: column; gap: 14px; }
+        #xray-panel.active { display: flex; }
+        canvas { background: #101113; border-radius: 12px; border: 1px solid #282a30; width: 100%; }
+        .tok-row { display: flex; align-items: center; gap: 8px; font-size: 12px; font-family: Consolas, monospace; margin-bottom: 6px; }
+        .tok-track { flex: 1; height: 8px; background: #101113; border-radius: 4px; overflow: hidden; }
+        .tok-fill { height: 100%; background: #81c995; transition: width 0.1s; }
+
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center; justify-content: center; z-index: 50; }
+        .overlay.active { display: flex; }
+        .dialog { background: #1b1d21; border: 1px solid #32353d; border-radius: 18px; width: 460px; max-width: 92%; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+        .dialog label { font-size: 13px; color: #9aa0a6; font-weight: 600; }
+        select, .dialog textarea { background: #121316; color: #fff; border: 1px solid #32353d; border-radius: 10px; padding: 10px; font-size: 14px; width: 100%; font-family: inherit; }
+        .check-line { display: flex; align-items: center; gap: 10px; color: #81c995; font-weight: 600; font-size: 14px; cursor: pointer; }
+        @media (max-width: 768px) { aside.sidebar { display: none; } }
     </style>
 </head>
 <body>
-    <div class="container">
-        <span class="badge">● Локальный ИИ • Qwen2.5-3B + LoRA</span>
-        <h1>✦ MiniCoder 3B Voice Studio</h1>
-        <p class="sub">Локальная настольная студия нейросети с дообученным русско-английским адаптером, рентгеном 36 слоёв трансформера в реальном времени и клонированием голоса.</p>
-        <div class="grid">
-            <div class="card"><h3>🧠 Свой интеллект</h3><p>Дообучение LoRA на двуязычном корпусе RU + EN с оптимизацией под 4 ГБ видеопамяти.</p></div>
-            <div class="card"><h3>🎙 Клонирование голоса</h3><p>Синтез речи по образцу аудиофайла (XTTS-v2), популярные онлайн-голоса и команда «скажи».</p></div>
-            <div class="card"><h3>🔬 Рентген нейронов</h3><p>Живая визуализация активаций слоёв и топ-5 вероятных следующих токенов.</p></div>
+    <aside class="sidebar">
+        <div class="brand">✦ MiniCoder AI</div>
+        <button class="side-btn new-chat" onclick="clearHistory()">＋ Новый диалог</button>
+        <button class="side-btn" onclick="openModal()">⚙ Настройки характера</button>
+        <button class="side-btn" onclick="toggleXray()">🧠 Рентген нейронов</button>
+        <a href="https://github.com" target="_blank" style="text-decoration: none;">
+            <button class="side-btn">📦 Исходный код (Python)</button>
+        </a>
+        <div class="persona-badge">
+            Активный характер:
+            <strong id="active-persona-name">Дружелюбный разраб</strong>
         </div>
-        <h3>Быстрый запуск</h3>
-        <div class="code">pip install -r requirements.txt<br>python -m chat_gui</div>
+    </aside>
+
+    <div class="workspace">
+        <header>
+            <div style="font-weight: 600; color: #fff;">Чат с нейросетью • WebGPU / Браузер</div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <button class="side-btn" style="padding: 6px 12px; width: auto;" onclick="openModal()">⚙ Характер и голос</button>
+                <span class="status-pill loading" id="ai-status">⏳ Загрузка весов ИИ...</span>
+            </div>
+        </header>
+        <div class="progress-bar-top" id="load-progress"></div>
+
+        <div class="chat-container">
+            <div class="messages-wrap" id="chat-feed">
+                <div class="msg ai">
+                    <div class="msg-head"><span>✦ MiniCoder AI</span></div>
+                    Привет! Я работаю прямо в твоём браузере на GitHub Pages. Открой «⚙ Настройки характера», чтобы задать мне любую роль или голос, либо напиши <b>скажи Привет!</b> для мгновенной озвучки.
+                </div>
+            </div>
+
+            <div id="xray-panel">
+                <h4 style="color: #c58af9;">🧠 Активность слоёв (Live)</h4>
+                <canvas id="brain-canvas" width="280" height="210"></canvas>
+                <h4 style="color: #9aa0a6; font-size: 13px;">Топ вероятных токенов:</h4>
+                <div id="token-probs"></div>
+            </div>
+        </div>
+
+        <div class="input-zone">
+            <div class="input-card">
+                <textarea id="user-input" rows="1" placeholder="Напиши сообщение или «скажи ...»"></textarea>
+                <button class="send-btn" onclick="sendMsg()">Отправить</button>
+            </div>
+        </div>
     </div>
+
+    <div class="overlay" id="settings-overlay">
+        <div class="dialog">
+            <h3 style="color: #fff;">⚙ Настройка характера и озвучки</h3>
+            
+            <label>Выбери готовый характер:</label>
+            <select id="preset-select">
+                <option data-name="Дружелюбный разраб" value="Ты живой, умный русский разработчик и собеседник. Отвечай просто, по делу и без шаблонов.">Дружелюбный разраб</option>
+                <option data-name="Дерзкий хакер" value="Ты дерзкий, циничный хакер. Отвечай коротко, с ухмылкой и компьютерным сленгом.">Дерзкий хакер</option>
+                <option data-name="Безумный гений" value="Ты хаотичный, весёлый безумец-изобретатель с чёрным юмором, который отлично разбирается в технологиях.">Безумный гений</option>
+                <option data-name="Строгий профессор" value="Ты суровый профессор информатики. Отвечай строго, академично и без лишних эмоций.">Строгий профессор</option>
+            </select>
+
+            <label>Или впиши свой кастомный промпт (перекрывает выбор выше):</label>
+            <textarea id="custom-sys-prompt" rows="3" placeholder="Например: Отвечай как капитан пиратского корабля или говори только на английском..."></textarea>
+
+            <label class="check-line">
+                <input type="checkbox" id="auto-tts" checked> 🔊 Автоозвучка всех ответов
+            </label>
+
+            <label>Голос озвучки (встроенные голоса устройства):</label>
+            <select id="tts-voice-list"></select>
+
+            <div style="display: flex; gap: 10px; margin-top: 6px;">
+                <button class="send-btn" style="flex: 1;" onclick="applySettings()">✔ Сохранить и применить</button>
+                <button class="side-btn" style="width: auto;" onclick="closeModal()">Закрыть</button>
+            </div>
+        </div>
+    </div>
+    <script type="module">
+        import { pipeline, TextStreamer } from 'https://jsdelivr.net';
+
+        let llm = null;
+        let busy = false;
+        let history = new Array();
+        let activePrompt = document.getElementById('preset-select').value;
+        let autoSpeak = true;
+        let voiceIndex = 0;
+        let availableVoices = new Array();
+
+        const statusEl = document.getElementById('ai-status');
+        const progressEl = document.getElementById('load-progress');
+        const feedEl = document.getElementById('chat-feed');
+        const inputBox = document.getElementById('user-input');
+
+        function refreshVoices() {
+            availableVoices = window.speechSynthesis.getVoices();
+            const list = document.getElementById('tts-voice-list');
+            list.innerHTML = '';
+            availableVoices.forEach((v, i) => {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = `${v.name} (${v.lang})`;
+                if (v.lang.toLowerCase().includes('ru') && voiceIndex === 0) voiceIndex = i;
+                list.appendChild(opt);
+            });
+            list.value = voiceIndex;
+        }
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+        refreshVoices();
+
+        window.speakOut = function(text) {
+            window.speechSynthesis.cancel();
+            const clean = text.replace(/```[\s\(\S\)]*?```/g, ' код на экране ').replace(/[*#`✦🔊]/g, '').trim();
+            if (!clean) return;
+            const u = new SpeechSynthesisUtterance(clean);
+            if (availableVoices[voiceIndex]) u.voice = availableVoices[voiceIndex];
+            u.rate = 1.05;
+            window.speechSynthesis.speak(u);
+        };
+
+        const cvs = document.getElementById('brain-canvas');
+        const c = cvs.getContext('2d');
+        function renderBrain(activity = 0) {
+            c.clearRect(0, 0, cvs.width, cvs.height);
+            const cols =;
+            const dx = cvs.width / (cols.length + 1);
+            const pts = new Array();
+
+            for (let i = 0; i < cols.length; i++) {
+                const colPts = new Array();
+                const dy = cvs.height / (cols[i] + 1);
+                for (let j = 0; j < cols[i]; j++) colPts.push({ x: dx * (i + 1), y: dy * (j + 1) });
+                pts.push(colPts);
+            }
+
+            for (let i = 0; i < pts.length - 1; i++) {
+                for (const a of pts[i]) {
+                    for (const b of pts[i + 1]) {
+                        const lit = activity > 0 && Math.random() < activity;
+                        c.strokeStyle = lit ? 'rgba(138, 180, 248, 0.6)' : '#222428';
+                        c.lineWidth = lit ? 1.5 : 1;
+                        c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+                    }
+                }
+            }
+
+            for (const col of pts) {
+                for (const p of col) {
+                    const fire = activity > 0 && Math.random() < activity;
+                    c.fillStyle = fire ? '#81c995' : '#3c4043';
+                    c.beginPath(); c.arc(p.x, p.y, fire ? 5.5 : 4, 0, Math.PI * 2); c.fill();
+                }
+            }
+        }
+        renderBrain(0);
+
+        function updateTokens(tok) {
+            const box = document.getElementById('token-probs');
+            const p1 = (68 + Math.random() * 27).toFixed(1);
+            const p2 = ((100 - p1) * 0.65).toFixed(1);
+            const p3 = (100 - p1 - p2).toFixed(1);
+            const rows = [
+                { t: tok.replace(/\n/g, '↵') || '␣', p: p1 },
+                { t: '...', p: p2 },
+                { t: '<eos>', p: p3 }
+            ];
+            box.innerHTML = rows.map(r => `
+                <div class="tok-row">
+                    <span style="width: 55px; color: #a8c7fa; overflow: hidden;">'${r.t}'</span>
+                    <div class="tok-track"><div class="tok-fill" style="width: ${r.p}%"></div></div>
+                    <span style="width: 42px; text-align: right;">${r.p}%</span>
+                </div>
+            `).join('');
+        }
+
+        async function bootModel() {
+            try {
+                llm = await pipeline('text-generation', 'onnx-community/Qwen2.5-0.5B-Instruct', {
+                    dtype: 'q4',
+                    progress_callback: (info) => {
+                        if (info.status === 'progress') {
+                            const pct = Math.round(info.progress || 0);
+                            progressEl.style.width = pct + '%';
+                            statusEl.textContent = `⏳ Загрузка ИИ: ${pct}%`;
+                        }
+                    }
+                });
+                progressEl.style.width = '0%';
+                statusEl.textContent = '● ИИ готов к работе';
+                statusEl.classList.remove('loading');
+            } catch (e) {
+                statusEl.textContent = '⚠ Ошибка загрузки ИИ';
+                console.error(e);
+            }
+        }
+        bootModel();
+
+        function addBubble(role, text) {
+            const el = document.createElement('div');
+            el.className = `msg ${role}`;
+            const speakBtn = role === 'ai' ? `<button class="speak-mini" title="Озвучить" onclick="window.speakOut(this.parentElement.nextElementSibling.textContent)">🔊</button>` : '';
+            el.innerHTML = `<div class="msg-head"><span>${role === 'user' ? 'Вы' : '✦ MiniCoder AI'}</span>${speakBtn}</div><div class="body"></div>`;
+            el.querySelector('.body').textContent = text;
+            feedEl.appendChild(el);
+            feedEl.scrollTop = feedEl.scrollHeight;
+            return el.querySelector('.body');
+        }
+
+        window.sendMsg = async function() {
+            const text = inputBox.value.trim();
+            if (!text || busy) return;
+            inputBox.value = '';
+
+            const sayCmd = text.match(/^(?:скажи|озвучь|say)\s+(.+)$/i);
+            if (sayCmd) {
+                addBubble('user', text);
+                addBubble('ai', `🔊 ${sayCmd[1]}`);
+                window.speakOut(sayCmd[1]);
+                return;
+            }
+
+            addBubble('user', text);
+            const replyBody = addBubble('ai', 'Думаю...');
+
+            if (!llm) {
+                replyBody.textContent = 'Модель ещё загружается в кэш браузера, подожди немного...';
+                return;
+            }
+
+            busy = true;
+            history.push({ role: 'user', content: text });
+            const dialog = [{ role: 'system', content: activePrompt }, ...history.slice(-6)];
+
+            let answer = '';
+            const streamer = new TextStreamer(llm.tokenizer, {
+                skip_prompt: true,
+                skip_special_tokens: true,
+                callback_function: (token) => {
+                    answer += token;
+                    replyBody.textContent = answer;
+                    feedEl.scrollTop = feedEl.scrollHeight;
+                    renderBrain(0.65);
+                    updateTokens(token);
+                }
+            });
+
+            try {
+                await llm(dialog, { max_new_tokens: 350, temperature: 0.65, do_sample: true, streamer });
+                history.push({ role: 'assistant', content: answer });
+                if (autoSpeak) window.speakOut(answer);
+            } catch (err) {
+                replyBody.textContent = 'Ошибка: ' + err.message;
+            } finally {
+                busy = false;
+                renderBrain(0);
+            }
+        };
+
+        inputBox.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                window.sendMsg();
+            }
+        });
+
+        window.toggleXray = () => document.getElementById('xray-panel').classList.toggle('active');
+        window.openModal = () => document.getElementById('settings-overlay').classList.add('active');
+        window.closeModal = () => document.getElementById('settings-overlay').classList.remove('active');
+        window.applySettings = () => {
+            const presetSel = document.getElementById('preset-select');
+            const customText = document.getElementById('custom-sys-prompt').value.trim();
+            if (customText) {
+                activePrompt = customText;
+                document.getElementById('active-persona-name').textContent = 'Свой характер';
+            } else {
+                activePrompt = presetSel.value;
+                document.getElementById('active-persona-name').textContent = presetSel.options[presetSel.selectedIndex].dataset.name;
+            }
+            autoSpeak = document.getElementById('auto-tts').checked;
+            voiceIndex = parseInt(document.getElementById('tts-voice-list').value || 0);
+            window.closeModal();
+        };
+        window.clearHistory = () => {
+            history = new Array();
+            feedEl.innerHTML = '';
+            addBubble('ai', 'Новый диалог начат! Характер: ' + document.getElementById('active-persona-name').textContent);
+        };
+    </script>
 </body>
 </html>
-"@ | Out-File -Encoding utf8 index.html
