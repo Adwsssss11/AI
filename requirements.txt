@@ -1,0 +1,15 @@
+torch
+torchaudio
+transformers
+peft
+accelerate
+bitsandbytes
+datasets
+requests
+beautifulsoup4
+duckduckgo-search
+edge-tts
+pyttsx3
+pygame
+soundfile
+coqui-tts
