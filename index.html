@@ -105,7 +105,7 @@ select,.card textarea{background:#131314;color:#e3e3e3;border:1px solid #3c4043;
   </div>
 </div>
 <script type="module">
-import { pipeline, TextStreamer } from "https://jsdelivr.net";
+import { pipeline, TextStreamer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0";
 let llm=null, busy=false, hist=[], sys=document.getElementById("psel").value, autoTts=true, vIdx=0, voices=[];
 window.lastText="";
 const inp=document.getElementById("inp"), feed=document.getElementById("feed"), st=document.getElementById("st"), bar=document.getElementById("bar");
