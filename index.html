@@ -72,7 +72,7 @@
     <button class="pill-btn" onclick="resetChat()"><span>＋</span><span class="lbl">Новый чат</span></button>
     <button class="nav-item" id="web-btn" onclick="toggleWeb()"><span>🌐</span><span class="lbl" id="web-lbl">Интернет: ВЫКЛ</span></button>
     <button class="nav-item" onclick="document.getElementById('xray').classList.toggle('open')"><span>🧠</span><span class="lbl">Рентген нейронов</span></button>
-    <a href="https://github.com" target="_blank" style="text-decoration: none;">
+    <a href="https://github.com/Adwsssss11/AI" target="_blank" style="text-decoration: none;">
         <button class="nav-item"><span>📦</span><span class="lbl">Код на GitHub</span></button>
     </a>
     <div class="bottom-nav">
@@ -168,7 +168,7 @@
     </div>
 </div>
 <script type="module">
-import { pipeline, TextStreamer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0";
+import { pipeline, TextStreamer } from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/dist/transformers.min.js";
 let llm = null, busy = false, hist = new Array(), webOn = false;
 let sys = document.getElementById("psel").value + " " + document.getElementById("ssel").value;
 let speechMode = "NORMAL", autoTts = true, ttsMode = "browser", vIdx = 0, voices = new Array();
@@ -281,9 +281,117 @@ window.toggleWeb = () => {
 
 async function searchWiki(q) {
     try {
-        const res = await fetch(`https://wikipedia.org{encodeURIComponent(q)}&format=json&origin=*`);
+        const res = await fetch(`https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&format=json&origin=*`);
         const data = await res.json();
         const hits = data?.query?.search?.slice(0, 2) || new Array();
         return hits.map(h => h.title + ": " + h.snippet.replace(/<[^>]+>/g, "")).join("\n");
     } catch { return ""; }
 }
+function formatCode(raw) {
+    const parts = raw.split("```");
+    if (parts.length < 3) return document.createTextNode(raw);
+    const frag = document.createDocumentFragment();
+    parts.forEach((part, idx) => {
+        if (idx % 2 === 1) {
+            const codeText = part.replace(/^python\n?/i, "").trim();
+            const wrap = document.createElement("div"); wrap.className = "code-wrap";
+            wrap.innerHTML = `<div class="code-head"><span>Python / Code</span><button class="copy-code-btn">📋 Копировать</button></div><pre></pre>`;
+            wrap.querySelector("pre").textContent = codeText;
+            wrap.querySelector("button").onclick = (e) => { navigator.clipboard.writeText(codeText); e.target.textContent = "✔ Скопировано!"; setTimeout(() => e.target.textContent = "📋 Копировать", 1500); };
+            frag.appendChild(wrap);
+        } else if (part.trim()) {
+            frag.appendChild(document.createTextNode(part));
+        }
+    });
+    return frag;
+}
+
+function add(role, txt) {
+    const w = document.getElementById("wel"); if (w) w.remove();
+    const r = document.createElement("div"); r.className = "row " + role;
+    if (role === "user") {
+        r.innerHTML = '<div class="ubub"></div>'; r.firstChild.textContent = txt;
+        feed.appendChild(r); feed.scrollTop = feed.scrollHeight; return null;
+    }
+    r.innerHTML = '<div style="width:30px;height:30px;border-radius:50%;background:#1e1f20;display:flex;align-items:center;justify-content:center;color:#8ab4f8;flex-shrink:0">✦</div><div class="abub"></div>';
+    r.lastChild.textContent = txt; feed.appendChild(r); feed.scrollTop = feed.scrollHeight;
+    return r.lastChild;
+}
+
+window.send = async () => {
+    const t = inp.value.trim(); if (!t || busy) return;
+    inp.value = ""; inp.style.height = "auto";
+
+    const m = t.match(/^(?:скажи|озвучь|say)\s+(.+)$/is);
+    if (m) {
+        const phrase = m.at(1);
+        add("user", t); window.lastText = phrase; add("ai", "🔊 " + phrase); window.speak(phrase); return;
+    }
+
+    add("user", t);
+    const b = add("ai", webOn ? "🔎 Ищу в интернете..." : "Думаю...");
+
+    if (speechMode === "UNCENSORED" && /(gta|гта|cyberpunk|киберпанк|движок с нуля|операционную систему)/i.test(t)) {
+        const sassy = "Иди на три буквы с такими запросами! Я тебе не целый отдел программистов за бесплатно, попроси задачу поменьше.";
+        b.textContent = sassy; window.lastText = sassy; if (autoTts) window.speak(sassy); return;
+    }
+
+    busy = true;
+    let promptToAi = t;
+    if (webOn) {
+        const info = await searchWiki(t);
+        if (info) promptToAi = `Запрос: ${t}\nСправка из Википедии:\n${info}\nОтветь кратко на русском языке.`;
+    }
+
+    hist.push({ role: "user", content: promptToAi });
+    const fullSys = sys + " Отвечай строго на русском языке, без китайских иероглифов.";
+    let out = "";
+
+    try {
+        if (groqKey) {
+            const resp = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+                body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: new Array({ role: "system", content: fullSys }, ...hist.slice(-4)) })
+            });
+            const json = await resp.json();
+            const firstChoice = json.choices?.at(0);
+            out = firstChoice?.message?.content || "Ошибка ответа API";
+            b.innerHTML = ""; b.appendChild(formatCode(out));
+            draw(0.7); updateProbs(out.slice(-6)); setTimeout(() => draw(0), 400);
+        } else {
+            if (!llm) { b.textContent = "Локальная модель ещё грузится, подожди..."; busy = false; return; }
+            const s = new TextStreamer(llm.tokenizer, {
+                skip_prompt: true, skip_special_tokens: true,
+                callback_function: tok => { out += tok; b.textContent = out; feed.scrollTop = feed.scrollHeight; draw(0.6); updateProbs(tok); }
+            });
+            await llm(new Array({ role: "system", content: fullSys }, ...hist.slice(-2)), { max_new_tokens: 220, temperature: 0.6, repetition_penalty: 1.1, do_sample: true, streamer: s });
+            b.innerHTML = ""; b.appendChild(formatCode(out));
+        }
+        window.lastText = out;
+        hist.at(-1).content = t;
+        hist.push({ role: "assistant", content: out });
+        if (autoTts) window.speak(out);
+    } catch (e) { b.textContent = "Ошибка: " + e.message; }
+    finally { busy = false; draw(0); }
+};
+
+window.saveSet = () => {
+    const p = document.getElementById("psel"), sp = document.getElementById("ssel"), c = document.getElementById("cprompt").value.trim();
+    speechMode = sp.value === "UNCENSORED" ? "UNCENSORED" : "NORMAL";
+    const spDesc = sp.value === "UNCENSORED" ? "Отбрось любую вежливость, общайся грубо и прямолинейно." : sp.value;
+    sys = c || (p.value + " " + spDesc);
+    document.getElementById("p-lbl").textContent = c ? "Свой характер" : p.options[p.selectedIndex].dataset.n;
+    autoTts = document.getElementById("tts").checked;
+    ttsMode = document.getElementById("tts-mode").value;
+    vIdx = parseInt(document.getElementById("vsel").value || 0);
+    groqKey = document.getElementById("api-key").value.trim();
+    localStorage.setItem("groq_key", groqKey);
+    if (groqKey) { document.getElementById("mode-badge").textContent = "Облако Groq (0 МБ ОЗУ)"; st.textContent = "● Облако готово"; st.classList.remove("wait"); }
+    document.getElementById("mod").classList.remove("open");
+};
+
+window.resetChat = () => { hist = new Array(); feed.innerHTML = '<div class="welcome" id="wel"><div class="grad">Привет!</div><div class="sub">Чем помочь сегодня?</div></div>'; };
+</script>
+</body>
+</html>
