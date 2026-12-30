@@ -20,7 +20,7 @@ jobs:
 
       - name: Устанавливаем PyTorch CPU и библиотеки
         run: |
-          pip install --no-cache-dir torch --index-url https://pytorch.org
+          pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
           pip install --no-cache-dir transformers peft accelerate datasets
 
       - name: Запускаем облачное обучение
