@@ -1,4 +1,4 @@
-фname: Cloud AI Trainer
+name: Cloud AI Trainer
 
 on:
   workflow_dispatch:
