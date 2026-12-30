@@ -1,0 +1,35 @@
+name: Cloud AI Trainer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачиваем репозиторий
+        uses: actions/checkout@v4
+
+      - name: Настраиваем Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Устанавливаем PyTorch CPU и библиотеки
+        run: |
+          pip install --no-cache-dir torch --index-url https://pytorch.org
+          pip install --no-cache-dir transformers peft accelerate datasets
+
+      - name: Запускаем облачное обучение
+        run: python cloud_train.py
+
+      - name: Сохраняем обученный адаптер в репозиторий
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Trainer"
+          git add cloud_lora/
+          git commit -m "🤖 Обновлены веса облачного адаптера (cloud_lora)" || echo "Нет новых изменений"
+          git push
